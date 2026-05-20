@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bracket Torneo</title>
+  <style>
+    :root{
+      --bg:#310a3d;
+      --card:#461056;
+      --line:#c7a8d8;
+      --text:#fff7ff;
+      --muted:#d7bddf;
+      --accent:#ffe94f;
+      --ok:#36d399;
+      --danger:#ff6b6b;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:Arial, Helvetica, sans-serif;
+      background:linear-gradient(135deg,#240631,#3b0c4b);
+      color:var(--text);
+      min-height:100vh;
+      padding:18px;
+    }
+    .wrap{max-width:1200px;margin:0 auto}
+    h1{margin:8px 0 4px;text-align:center;color:var(--accent)}
+    .sub{text-align:center;color:var(--muted);margin:0 0 22px}
+    .panel{
+      background:rgba(255,255,255,.08);
+      border:1px solid rgba(255,255,255,.15);
+      border-radius:18px;
+      padding:16px;
+      margin-bottom:18px;
+      box-shadow:0 10px 30px rgba(0,0,0,.25);
+    }
+    .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+    .group h3{margin:0 0 8px;color:var(--accent)}
+    input{
+      width:100%;
+      padding:12px;
+      margin:6px 0;
+      border-radius:12px;
+      border:1px solid rgba(255,255,255,.25);
+      background:rgba(255,255,255,.09);
+      color:white;
+      font-size:15px;
+    }
+    input::placeholder{color:#c9b7cf}
+    button{
+      border:0;
+      border-radius:14px;
+      padding:12px 16px;
+      font-weight:700;
+      cursor:pointer;
+      background:var(--accent);
+      color:#26042f;
+      transition:.15s;
+    }
+    button:hover{transform:translateY(-1px)}
+    .btn-secondary{background:#fff;color:#2d0738}
+    .btn-danger{background:var(--danger);color:#fff}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+    .sharebox{
+      display:none;
+      margin-top:12px;
+      background:rgba(0,0,0,.22);
+      padding:12px;
+      border-radius:14px;
+      word-break:break-all;
+      color:#fff;
+      font-size:14px;
+    }
+    .player-panel{display:none}
+    .bracket{
+      display:none;
+      overflow-x:auto;
+      padding:18px 4px;
+    }
+    .bracket-inner{
+      min-width:980px;
+      display:grid;
+      grid-template-columns: 1.1fr 1.1fr 1.1fr 1.1fr 1.1fr;
+      gap:18px;
+      align-items:center;
+    }
+    .col{
+      display:flex;
+      flex-direction:column;
+      gap:16px;
+      min-height:500px;
+      justify-content:center;
+    }
+    .col h2{
+      color:var(--accent);
+      text-align:center;
+      margin:0 0 8px;
+      font-size:22px;
+    }
+    .match{
+      background:rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.16);
+      border-radius:18px;
+      padding:10px;
+      position:relative;
+    }
+    .match-title{
+      font-size:12px;
+      color:var(--muted);
+      margin-bottom:8px;
+      text-align:center;
+      text-transform:uppercase;
+      letter-spacing:.08em;
+    }
+    .team{
+      width:100%;
+      margin:5px 0;
+      background:rgba(255,255,255,.1);
+      color:white;
+      border:1px solid rgba(255,255,255,.22);
+      text-align:left;
+      min-height:44px;
+    }
+    .team.selected{
+      background:var(--accent);
+      color:#26042f;
+      border-color:var(--accent);
+    }
+    .team:disabled{
+      opacity:.45;
+      cursor:not-allowed;
+      transform:none;
+    }
+    .final-winner{
+      text-align:center;
+      background:rgba(255,233,79,.12);
+      border:2px solid var(--accent);
+      padding:18px;
+      border-radius:22px;
+    }
+    .winner-name{
+      font-size:28px;
+      font-weight:900;
+      color:var(--accent);
+      min-height:36px;
+    }
+    .status{margin-top:10px;font-weight:700}
+    .small{font-size:13px;color:var(--muted);line-height:1.4}
+    @media(max-width:800px){
+      body{padding:12px}
+      .grid{grid-template-columns:1fr}
+      .bracket-inner{min-width:920px}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🏆 Bracket Torneo</h1>
+    <p class="sub">Compila il tabellone cliccando sulle squadre che avanzano.</p>
+
+    <section class="panel" id="setupPanel">
+      <h2 style="margin-top:0">1) Imposta squadre</h2>
+      <p class="small">Stasera inserisci i nomi sorteggiati, poi premi “Genera link bracket” e condividi quel link/QR ai partecipanti.</p>
+      <div class="grid">
+        <div class="group">
+          <h3>Play-In 1</h3>
+          <input id="t1" placeholder="Squadra 1" />
+          <input id="t2" placeholder="Squadra 2" />
+          <input id="t3" placeholder="Squadra 3" />
+        </div>
+        <div class="group">
+          <h3>Playoff dirette</h3>
+          <input id="t4" placeholder="Squadra 4" />
+          <input id="t5" placeholder="Squadra 5" />
+          <input id="t6" placeholder="Squadra 6" />
+          <input id="t7" placeholder="Squadra 7" />
+          <input id="t8" placeholder="Squadra 8" />
+          <input id="t9" placeholder="Squadra 9" />
+        </div>
+        <div class="group">
+          <h3>Play-In 2</h3>
+          <input id="t10" placeholder="Squadra 10" />
+          <input id="t11" placeholder="Squadra 11" />
+          <input id="t12" placeholder="Squadra 12" />
+        </div>
+      </div>
+      <div class="actions">
+        <button onclick="generateBracket()">Genera bracket</button>
+        <button class="btn-secondary" onclick="generateShareLink()">Genera link bracket</button>
+      </div>
+      <div class="sharebox" id="sharebox"></div>
+    </section>
+
+    <section class="panel player-panel" id="playerPanel">
+      <h2 style="margin-top:0">2) Il tuo nome</h2>
+      <input id="playerName" placeholder="Inserisci nome / nickname" />
+      <p class="small">Poi clicca la squadra vincente in ogni partita, fino al campione finale.</p>
+    </section>
+
+    <section class="panel bracket" id="bracket">
+      <div class="bracket-inner">
+        <div class="col">
+          <h2>Play-In 1</h2>
+          <div class="match">
+            <div class="match-title">Play-In 1A</div>
+            <button class="team" id="p1a_t1" onclick="pick('p1a', teams[0])"></button>
+            <button class="team" id="p1a_t2" onclick="pick('p1a', teams[1])"></button>
+          </div>
+          <div class="match">
+            <div class="match-title">Play-In 1B</div>
+            <button class="team" id="p1b_w" onclick="pick('p1b', picks.p1a)" disabled></button>
+            <button class="team" id="p1b_t3" onclick="pick('p1b', teams[2])"></button>
+          </div>
+        </div>
+
+        <div class="col">
+          <h2>Quarti</h2>
+          <div class="match">
+            <div class="match-title">Quarto 1</div>
+            <button class="team" id="q1_p1" onclick="pick('q1', picks.p1b)" disabled></button>
+            <button class="team" id="q1_t4" onclick="pick('q1', teams[3])"></button>
+          </div>
+          <div class="match">
+            <div class="match-title">Quarto 2</div>
+            <button class="team" id="q2_t5" onclick="pick('q2', teams[4])"></button>
+            <button class="team" id="q2_t6" onclick="pick('q2', teams[5])"></button>
+          </div>
+        </div>
+
+        <div class="col">
+          <h2>Semifinali</h2>
+          <div class="match">
+            <div class="match-title">Semifinale 1</div>
+            <button class="team" id="s1_q1" onclick="pick('s1', picks.q1)" disabled></button>
+            <button class="team" id="s1_q2" onclick="pick('s1', picks.q2)" disabled></button>
+          </div>
+          <div class="final-winner">
+            <div class="match-title">Vincitore</div>
+            <div class="winner-name" id="champion">—</div>
+          </div>
+          <div class="match">
+            <div class="match-title">Finale</div>
+            <button class="team" id="f_s1" onclick="pick('finale', picks.s1)" disabled></button>
+            <button class="team" id="f_s2" onclick="pick('finale', picks.s2)" disabled></button>
+          </div>
+        </div>
+
+        <div class="col">
+          <h2>Quarti</h2>
+          <div class="match">
+            <div class="match-title">Quarto 3</div>
+            <button class="team" id="q3_t7" onclick="pick('q3', teams[6])"></button>
+            <button class="team" id="q3_t8" onclick="pick('q3', teams[7])"></button>
+          </div>
+          <div class="match">
+            <div class="match-title">Quarto 4</div>
+            <button class="team" id="q4_t9" onclick="pick('q4', teams[8])"></button>
+            <button class="team" id="q4_p2" onclick="pick('q4', picks.p2b)" disabled></button>
+          </div>
+        </div>
+
+        <div class="col">
+          <h2>Play-In 2</h2>
+          <div class="match">
+            <div class="match-title">Play-In 2A</div>
+            <button class="team" id="p2a_t10" onclick="pick('p2a', teams[9])"></button>
+            <button class="team" id="p2a_t11" onclick="pick('p2a', teams[10])"></button>
+          </div>
+          <div class="match">
+            <div class="match-title">Play-In 2B</div>
+            <button class="team" id="p2b_w" onclick="pick('p2b', picks.p2a)" disabled></button>
+            <button class="team" id="p2b_t12" onclick="pick('p2b', teams[11])"></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions" style="justify-content:center;margin-top:20px">
+        <button onclick="submitBracket()">Invia bracket</button>
+        <button class="btn-danger" onclick="resetPicks()">Reset scelte</button>
+      </div>
+      <p class="status" id="status"></p>
+    </section>
+  </div>
+
+<script>
+const endpoint = "https://script.google.com/macros/s/AKfycbz_2j76d0jSdu2sRdJShZrqyKLvlgNspGLFKZNG2Ur4jWcHbBlHaRMLV3T2prsIeoiUvw/exec";
+
+let teams = [];
+let picks = {
+  p1a:null, p1b:null, p2a:null, p2b:null,
+  q1:null, q2:null, q3:null, q4:null,
+  s1:null, s2:null, finale:null
+};
+
+function $(id){ return document.getElementById(id); }
+
+function loadFromUrl(){
+  const params = new URLSearchParams(window.location.search);
+  let found = false;
+  for(let i=1;i<=12;i++){
+    const v = params.get("t"+i);
+    if(v){ $("t"+i).value = v; found = true; }
+  }
+  if(found){
+    generateBracket();
+    $("setupPanel").style.display = "none";
+  }
+}
+
+function getTeams(){
+  const arr = [];
+  for(let i=1;i<=12;i++){
+    arr.push($("t"+i).value.trim() || ("Squadra " + i));
+  }
+  return arr;
+}
+
+function generateBracket(){
+  teams = getTeams();
+  resetPicks(false);
+
+  $("playerPanel").style.display = "block";
+  $("bracket").style.display = "block";
+
+  $("p1a_t1").innerText = teams[0];
+  $("p1a_t2").innerText = teams[1];
+  $("p1b_t3").innerText = teams[2];
+
+  $("q1_t4").innerText = teams[3];
+  $("q2_t5").innerText = teams[4];
+  $("q2_t6").innerText = teams[5];
+  $("q3_t7").innerText = teams[6];
+  $("q3_t8").innerText = teams[7];
+  $("q4_t9").innerText = teams[8];
+
+  $("p2a_t10").innerText = teams[9];
+  $("p2a_t11").innerText = teams[10];
+  $("p2b_t12").innerText = teams[11];
+
+  updateUI();
+}
+
+function generateShareLink(){
+  const params = new URLSearchParams();
+  getTeams().forEach((t,i)=> params.set("t"+(i+1), t));
+  const link = window.location.origin + window.location.pathname + "?" + params.toString();
+  $("sharebox").style.display = "block";
+  $("sharebox").innerHTML = "<b>Link da condividere / trasformare in QR:</b><br>" + link;
+  navigator.clipboard?.writeText(link);
+}
+
+function pick(slot, value){
+  if(!value) return;
+  picks[slot] = value;
+
+  if(slot === "p1a"){ picks.p1b=null; picks.q1=null; picks.s1=null; picks.finale=null; }
+  if(slot === "p1b"){ picks.q1=null; picks.s1=null; picks.finale=null; }
+  if(slot === "p2a"){ picks.p2b=null; picks.q4=null; picks.s2=null; picks.finale=null; }
+  if(slot === "p2b"){ picks.q4=null; picks.s2=null; picks.finale=null; }
+  if(slot === "q1" || slot === "q2"){ picks.s1=null; picks.finale=null; }
+  if(slot === "q3" || slot === "q4"){ picks.s2=null; picks.finale=null; }
+  if(slot === "s1" || slot === "s2"){ picks.finale=null; }
+
+  updateUI();
+}
+
+function setButton(id, text, enabled=true, selected=false){
+  const b = $(id);
+  b.innerText = text || "—";
+  b.disabled = !enabled;
+  b.classList.toggle("selected", selected);
+}
+
+function updateUI(){
+  setButton("p1b_w", picks.p1a || "Vincitore Play-In 1A", !!picks.p1a, picks.p1b === picks.p1a);
+  setButton("q1_p1", picks.p1b || "Vincitore Play-In 1", !!picks.p1b, picks.q1 === picks.p1b);
+  setButton("s1_q1", picks.q1 || "Vincitore Q1", !!picks.q1, picks.s1 === picks.q1);
+  setButton("s1_q2", picks.q2 || "Vincitore Q2", !!picks.q2, picks.s1 === picks.q2);
+
+  setButton("p2b_w", picks.p2a || "Vincitore Play-In 2A", !!picks.p2a, picks.p2b === picks.p2a);
+  setButton("q4_p2", picks.p2b || "Vincitore Play-In 2", !!picks.p2b, picks.q4 === picks.p2b);
+  setButton("s2_q1", picks.q3 || "Vincitore Q3", !!picks.q3, picks.s2 === picks.q3);
+  setButton("s2_q2", picks.q4 || "Vincitore Q4", !!picks.q4, picks.s2 === picks.q4);
+
+  setButton("f_s1", picks.s1 || "Vincitore S1", !!picks.s1, picks.finale === picks.s1);
+  setButton("f_s2", picks.s2 || "Vincitore S2", !!picks.s2, picks.finale === picks.s2);
+
+  markSelected("p1a", ["p1a_t1","p1a_t2"]);
+  markSelected("p1b", ["p1b_w","p1b_t3"]);
+  markSelected("p2a", ["p2a_t10","p2a_t11"]);
+  markSelected("p2b", ["p2b_w","p2b_t12"]);
+  markSelected("q1", ["q1_p1","q1_t4"]);
+  markSelected("q2", ["q2_t5","q2_t6"]);
+  markSelected("q3", ["q3_t7","q3_t8"]);
+  markSelected("q4", ["q4_t9","q4_p2"]);
+  markSelected("s1", ["s1_q1","s1_q2"]);
+  markSelected("s2", ["s2_q1","s2_q2"]);
+
+  $("champion").innerText = picks.finale || "—";
+}
+
+function markSelected(slot, ids){
+  ids.forEach(id => {
+    const b = $(id);
+    b.classList.toggle("selected", b.innerText === picks[slot]);
+  });
+}
+
+function resetPicks(update=true){
+  picks = {
+    p1a:null, p1b:null, p2a:null, p2b:null,
+    q1:null, q2:null, q3:null, q4:null,
+    s1:null, s2:null, finale:null
+  };
+  $("status").innerText = "";
+  if(update) updateUI();
+}
+
+function submitBracket(){
+  const nome = $("playerName").value.trim();
+  if(!nome){
+    $("status").innerText = "Inserisci il tuo nome prima di inviare.";
+    return;
+  }
+  if(!picks.finale){
+    $("status").innerText = "Completa il bracket fino al vincitore finale.";
+    return;
+  }
+
+  const payload = {
+    nome,
+    bracket: JSON.stringify({
+      squadre: teams,
+      scelte: picks,
+      campione: picks.finale
+    })
+  };
+
+  fetch(endpoint, {
+    method: "POST",
+    mode: "no-cors",
+    body: JSON.stringify(payload)
+  });
+
+  $("status").innerText = "Bracket inviato! ✅ Controlla il Google Sheet.";
+}
+
+loadFromUrl();
+</script>
+</body>
+</html>
